@@ -34,6 +34,11 @@ updates:
       # ERESOLVE で落ちるだけなので、@astrojs/check が対応するまで major を上げない。
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # @types/node の major は、ワークフロー (ci.yml / build.yml) の node-version に揃える。
+      # 先に上がると、実行環境に無い Node の API が型チェックを通ってしまう。
+      # node-version を上げるときに、ここと package.json の @types/node も一緒に上げる。
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

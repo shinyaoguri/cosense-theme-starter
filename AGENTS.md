@@ -97,6 +97,15 @@ COSENSE_PROJECT=<プロジェクト名> npm run fetch    # Cosense からペー�
 COSENSE_PROJECT=<プロジェクト名> npm run dev      # http://localhost:4321
 COSENSE_PROJECT=<プロジェクト名> npm run build    # 取得 + ビルド → dist/
 COSENSE_PROJECT=<プロジェクト名> npm run doctor   # ナビの参照切れや draft の漏れなどを検査
+COSENSE_PROJECT=<プロジェクト名> npm run check    # 置き場・型・ビルド結果の検査 (先に fetch しておく)
 ```
 
-変更を終える前に `npm run build` が通り、`npm run doctor` に失敗 (fail) が無いことを確かめてください。
+変更を終える前に、`npm run check` が通り、`npm run doctor` に失敗 (fail) が無いことを確かめてください。どちらも pull request の CI で同じものが走ります。
+
+`npm run check` (`scripts/check.mjs`) が見るのは次の 3 つです。落ちたら、検査を緩めるのではなく、メッセージに従って置き場や書き方を直してください。
+
+- コンテンツの置き場: `src/pages/` が無い・`src/` と `theme/` に Markdown / MDX が無い・コレクションが Cosense のものだけ
+- 型チェック: `astro check`
+- ビルド結果: 必須の出力 (`index.html`・`404.html`・`sitemap.xml`・`robots.txt`・`feed.xml`) がそろっている・サイト内リンクがサブパス公開で壊れない
+
+ルートを意図して外した・足したときだけ、`scripts/check.mjs` の `REQUIRED_OUTPUTS` を合わせて直します。

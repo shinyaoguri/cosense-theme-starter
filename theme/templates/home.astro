@@ -1,0 +1,64 @@
+---
+// ホーム (/)。何を出すかは Cosense の `.site` ページで決まる:
+//   home.page  … 本文として埋め込むページ (無ければサイト名と説明だけ)
+//   featured   … 注目ページの一覧
+//   posts.tag  … 「最近の記事」に出すタグ (無ければ最近のページ全体)
+// ホームの文章をここに直書きしない。Cosense にページを作って `.site` の home.page で指す。
+import { getCollection } from "astro:content";
+import site from "virtual:cosense-site-kit/site";
+import options from "virtual:theme/options";
+import { hasTag, loadStructure, loadTitleToSlug, path } from "@cosense-site-kit/theme-utils";
+import PageContent from "@cosense-site-kit/theme-utils/components/PageContent.astro";
+import Layout from "../components/Layout.astro";
+import PageList from "../components/PageList.astro";
+
+const structure = await loadStructure();
+const titleToSlug = await loadTitleToSlug();
+
+const allPages = await getCollection("pages");
+allPages.sort((a, b) => (b.data.publishedAt ?? "").localeCompare(a.data.publishedAt ?? ""));
+
+const homeTitle = structure.home?.page;
+const homeEntry = homeTitle
+  ? allPages.find((e) => e.data.title === homeTitle || e.data.slug === homeTitle)
+  : undefined;
+
+const featured = structure.featured
+  .map((title) => ({ title, slug: titleToSlug.get(title) }))
+  .filter((f): f is { title: string; slug: string } => Boolean(f.slug));
+
+// タグの判定は hasTag (大文字小文字を区別しない)。`tags.includes()` を使わない。
+const postTag = structure.posts?.tag;
+const recent = postTag
+  ? allPages.filter((e) => hasTag(e.data.tags, postTag)).slice(0, structure.posts?.limit ?? 10)
+  : allPages.filter((e) => e.data.title !== homeTitle).slice(0, 20);
+
+const siteTitle = options.siteTitle ?? site?.title ?? "Home";
+const siteDescription = site?.description;
+---
+<Layout title={siteTitle} description={siteDescription}>
+  <header class="page-header">
+    <h1>{siteTitle}</h1>
+    {siteDescription && <p class="site-description">{siteDescription}</p>}
+  </header>
+
+  {homeEntry && <PageContent blocks={homeEntry.data.blocks} />}
+
+  {featured.length > 0 && (
+    <section class="home-section">
+      <h2>Featured</h2>
+      <ul class="featured-list">
+        {featured.map((f) => (
+          <li><a href={path(f.slug)}>{f.title}</a></li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {recent.length > 0 && (
+    <section class="home-section">
+      <h2>{postTag ? "Recent posts" : "Recent pages"}</h2>
+      <PageList entries={recent} />
+    </section>
+  )}
+</Layout>

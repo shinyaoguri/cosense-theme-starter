@@ -1,0 +1,36 @@
+---
+// ヘッダー: サイト名とナビ。ナビの項目はここに書かず、Cosense の `.site` ページの `nav:` で宣言する
+// (ブラウザだけで変えられるようにするため)。ここで決めるのは並べ方と見た目だけ。
+import site from "virtual:cosense-site-kit/site";
+import options from "virtual:theme/options";
+import { loadStructure, loadTitleToSlug, navHref, path } from "@cosense-site-kit/theme-utils";
+
+interface Props {
+  currentPath?: string;
+}
+const { currentPath = "/" } = Astro.props;
+
+const siteTitle = options.siteTitle ?? site?.title ?? "Site";
+const structure = await loadStructure();
+const titleToSlug = await loadTitleToSlug();
+const navItems = structure.nav.map((item) => ({ label: item.label, href: navHref(item, titleToSlug) }));
+
+const isActive = (href: string) =>
+  currentPath === href || (href !== path("") && currentPath.startsWith(`${href}/`));
+---
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href={path("")}>{siteTitle}</a>
+    {navItems.length > 0 && (
+      <nav aria-label="Primary">
+        <ul class="site-nav">
+          {navItems.map((item) => (
+            <li>
+              <a href={item.href} aria-current={isActive(item.href) ? "page" : undefined}>{item.label}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+  </div>
+</header>

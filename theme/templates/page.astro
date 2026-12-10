@@ -1,0 +1,35 @@
+---
+// 既定のページテンプレート。本文は Cosense から来る (entry.data)。ここに書くのは並べ方だけ。
+// 本文の描画は PageContent、日付は PageMeta に任せる。自前で Cosense の記法を描画し直したり、
+// <time> を直接書いたりしない (#no-date やタグの判定を取りこぼすため)。
+import type { CollectionEntry } from "astro:content";
+import Backlinks from "@cosense-site-kit/theme-utils/components/Backlinks.astro";
+import PageContent from "@cosense-site-kit/theme-utils/components/PageContent.astro";
+import PageMeta from "@cosense-site-kit/theme-utils/components/PageMeta.astro";
+import Layout from "../components/Layout.astro";
+
+interface Props {
+  entry: CollectionEntry<"pages">;
+}
+
+const { entry } = Astro.props;
+const page = entry.data;
+---
+<Layout title={page.title} description={page.summary} image={page.image} ogType="article">
+  <article>
+    <header class="page-header">
+      {page.draft && <p class="draft-badge">Draft · preview only</p>}
+      <h1>{page.title}</h1>
+      <PageMeta tags={page.tags} publishedAt={page.publishedAt} modifiedAt={page.modifiedAt} />
+    </header>
+
+    <PageContent blocks={page.blocks} />
+
+    {/* このページにリンクしている公開ページ (Cosense の「逆リンク」)。 */}
+    <Backlinks backlinks={page.backlinks} />
+
+    <footer class="page-source">
+      <a href={page.sourceUrl} rel="noopener noreferrer">Source on Cosense ↗</a>
+    </footer>
+  </article>
+</Layout>

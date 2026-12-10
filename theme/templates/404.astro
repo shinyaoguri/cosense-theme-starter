@@ -1,0 +1,14 @@
+---
+// 404 ページ (dist/404.html)。どの深さの URL でも表示されるので、リンクは必ず path() で作る
+// (相対パスや "/" の直書きは、サブパス公開のサイトで壊れる)。
+import { path } from "@cosense-site-kit/theme-utils";
+import Layout from "../components/Layout.astro";
+---
+<Layout title="Page not found">
+  <section class="notfound">
+    <p class="notfound-code">404</p>
+    <h1>Page not found</h1>
+    <p>The page you're looking for doesn't exist or may have moved.</p>
+    <a href={path("")}>← Back home</a>
+  </section>
+</Layout>

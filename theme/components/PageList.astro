@@ -1,0 +1,22 @@
+---
+// ページ一覧 (ホーム・タグ一覧で共用)。1 件の見せ方を変えるときはここだけを直す。
+// 日付の表示は PageMeta に任せる (`#no-date` のページで日付を隠す処理が入っている)。自前の <time> に置き換えない。
+import type { CollectionEntry } from "astro:content";
+import { path } from "@cosense-site-kit/theme-utils";
+import PageMeta from "@cosense-site-kit/theme-utils/components/PageMeta.astro";
+
+interface Props {
+  entries: CollectionEntry<"pages">[];
+}
+const { entries } = Astro.props;
+---
+<ul class="page-list">
+  {entries.map((entry) => (
+    <li>
+      <a class="page-list-title" href={path(entry.data.slug)}>{entry.data.title}</a>
+      {entry.data.summary && <p class="page-list-summary">{entry.data.summary}</p>}
+      {/* 一覧では公開日だけを出す (更新日はページ本体で)。 */}
+      <PageMeta tags={entry.data.tags} publishedAt={entry.data.publishedAt} />
+    </li>
+  ))}
+</ul>

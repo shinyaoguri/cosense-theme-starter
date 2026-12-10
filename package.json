@@ -1,0 +1,24 @@
+{
+  "name": "my-cosense-site",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "cosense-site fetch && astro build",
+    "preview": "astro preview",
+    "fetch": "cosense-site fetch",
+    "validate": "cosense-site validate",
+    "doctor": "cosense-site doctor"
+  },
+  "dependencies": {
+    "@cosense-site-kit/astro": "^0.2.4",
+    "@cosense-site-kit/cli": "^0.1.15",
+    "@cosense-site-kit/core": "^0.4.8",
+    "@cosense-site-kit/theme-utils": "^0.5.3",
+    "astro": "^7.4.14"
+  },
+  "overrides": {
+    "esbuild": ">=0.28.1"
+  }
+}

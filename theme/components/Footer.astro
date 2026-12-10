@@ -1,0 +1,29 @@
+---
+// フッター: リンク (Cosense の `.site` の `footer:` から読む実例。theme/lib/footer.ts) と著作者表示。
+// リンクの中身をここに直書きしない。著作者は astro.config.ts のテーマオプションで決まる。
+import site from "virtual:cosense-site-kit/site";
+import options from "virtual:theme/options";
+import { loadStructure, loadTitleToSlug } from "@cosense-site-kit/theme-utils";
+import { footerLinks } from "../lib/footer";
+
+const links = footerLinks(await loadStructure(), await loadTitleToSlug());
+
+const year = new Date().getFullYear();
+const holder = options.copyright ?? site?.title;
+const holderUrl = options.copyrightUrl;
+---
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    {links.length > 0 && (
+      <ul class="footer-links">
+        {links.map((link) => (
+          <li><a href={link.href}>{link.label}</a></li>
+        ))}
+      </ul>
+    )}
+    <p>
+      &copy; {year} {holderUrl ? <a href={holderUrl} rel="noopener noreferrer">{holder}</a> : holder}
+      · Built with <a href="https://github.com/shinyaoguri/cosense-site-kit" rel="noopener noreferrer">cosense-site-kit</a>
+    </p>
+  </div>
+</footer>

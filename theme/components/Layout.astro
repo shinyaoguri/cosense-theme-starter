@@ -1,0 +1,81 @@
+---
+// 全ページ共通の枠: <head> (SEO・共有用のメタ情報)・ヘッダー・本文の差し込み口・フッター。
+// ここに書くのは「どのページにも共通する見せ方」だけ。ページ固有の文章はここに書かない。
+// メタ情報はページのタイトル・要約・画像 (Cosense から来る) から組み立てるので、手で書き足す必要はない。
+import site from "virtual:cosense-site-kit/site";
+import options from "virtual:theme/options";
+import { loadStructure, path } from "@cosense-site-kit/theme-utils";
+import KaTeXLink from "@cosense-site-kit/theme-utils/components/KaTeXLink.astro";
+import Footer from "./Footer.astro";
+import Header from "./Header.astro";
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  /** OG / Twitter カードの画像。未指定ならファビコン。 */
+  image?: string;
+  /** 本文ページは "article"、一覧は "website"。 */
+  ogType?: "website" | "article";
+}
+
+const { title, description, image, ogType = "website" } = Astro.props;
+
+const siteTitle = options.siteTitle ?? site?.title ?? title;
+const fullTitle = siteTitle && siteTitle !== title ? `${title} | ${siteTitle}` : title;
+const metaDescription = description ?? site?.description ?? "";
+const lang = site?.lang ?? "ja";
+
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const imageSrc = image ?? site?.icon;
+const ogImage = imageSrc && Astro.site ? new URL(imageSrc, Astro.site).href : imageSrc;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": ogType === "article" ? "Article" : "WebSite",
+  name: title,
+  headline: title,
+  ...(metaDescription ? { description: metaDescription } : {}),
+  ...(canonical ? { url: canonical } : {}),
+  ...(ogImage ? { image: ogImage } : {}),
+};
+
+// フィードは `.site` で記事のタグ (posts.tag) を宣言しているときだけ案内する。
+const structure = await loadStructure();
+const hasFeed = Boolean(structure.posts?.tag);
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    {metaDescription && <meta name="description" content={metaDescription} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {site?.icon && <link rel="icon" href={site.icon} />}
+    {hasFeed && (
+      <link rel="alternate" type="application/rss+xml" title={`${siteTitle} feed`} href={path("feed.xml")} />
+    )}
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    {metaDescription && <meta property="og:description" content={metaDescription} />}
+    <meta property="og:site_name" content={siteTitle} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {ogImage && <meta property="og:image" content={ogImage} />}
+
+    <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+    <meta name="twitter:title" content={title} />
+    {metaDescription && <meta name="twitter:description" content={metaDescription} />}
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+
+    {/* "<" をエスケープして、ページタイトルが script タグを閉じられないようにする (XSS 対策)。 */}
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} is:inline />
+    {/* 数式 (KaTeX) のスタイル。 */}
+    <KaTeXLink />
+    <title>{fullTitle}</title>
+  </head>
+  <body>
+    <Header currentPath={Astro.url.pathname} />
+    <main class="site-main"><slot /></main>
+    <Footer />
+  </body>
+</html>

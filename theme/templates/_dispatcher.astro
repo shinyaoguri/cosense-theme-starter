@@ -1,0 +1,25 @@
+---
+// Cosense の各ページ (/<slug>) に、どのテンプレートを当てるかを決める。
+// テンプレートを増やすときは、templates/ に .astro を置いて下の TEMPLATES に 1 行足し、
+// Cosense 側でそのページに `#template/<名前>` を付ける (または `.site` の `templates:` で指定する)。
+// slug やタイトルで分岐しない (どのページに当てるかは Cosense 側で決めるため)。
+import type { CollectionEntry } from "astro:content";
+import { pagePaths } from "@cosense-site-kit/theme-utils";
+import Page from "./page.astro";
+
+const TEMPLATES: Record<string, typeof Page> = {
+  page: Page,
+};
+
+export async function getStaticPaths() {
+  return pagePaths();
+}
+
+const { entry } = Astro.props as { entry: CollectionEntry<"pages"> };
+// `??` ではなく Object.hasOwn: `#template/constructor` のような名前が Object.prototype の
+// プロパティに当たってビルドが落ちるのを防ぐ。未知の名前は page に落とす。
+const Template = Object.hasOwn(TEMPLATES, entry.data.template)
+  ? (TEMPLATES[entry.data.template] ?? Page)
+  : Page;
+---
+<Template entry={entry} />

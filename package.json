@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@cosense-site-kit/astro": "^0.2.4",
-    "@cosense-site-kit/cli": "^0.1.15",
+    "@cosense-site-kit/cli": "^0.1.18",
     "@cosense-site-kit/core": "^0.4.8",
     "@cosense-site-kit/theme-utils": "^0.5.3",
     "astro": "^7.4.14"

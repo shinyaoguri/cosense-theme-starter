@@ -5,12 +5,6 @@ on:
   schedule:
     - cron: "17 1,13 * * *"
 
-# Required by actions/deploy-pages.
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
 # Avoid concurrent deploys racing each other.
 concurrency:
   group: pages
@@ -19,12 +13,20 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Least privilege, but configure-pages runs here and reads
+    # GET /repos/{owner}/{repo}/pages, which needs Pages read. Write + the OIDC
+    # token stay with the deploy job alone.
+    permissions:
+      contents: read
+      pages: read
     env:
       # cosense.config.ts が読む。Settings → Secrets and variables → Actions →
       # Variables に COSENSE_PROJECT (公開 Cosense プロジェクト名) を登録する。
       COSENSE_PROJECT: ${{ vars.COSENSE_PROJECT }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -46,6 +48,17 @@ jobs:
 
       - run: npm install
       - run: npx cosense-site fetch
+      # 公開前ゲート: doctor は fail のみ exit 1 (warn は 0) で、壊れた公開だけを止める。
+      # 結果は、止めたときも含めて下の notify job に渡す。
+      - run: npx cosense-site doctor --report "${{ runner.temp }}/site-health"
+      - name: Upload health report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-health
+          path: ${{ runner.temp }}/site-health
+          if-no-files-found: ignore
+          retention-days: 7
       # base_path / origin from configure-pages feed site.base / site.baseUrl
       # in cosense.config.ts, so the site works at any GitHub Pages URL (user
       # or project page) without editing the config.
@@ -62,9 +75,49 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    # Only the deploy job needs Pages write + the OIDC token.
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # 結果に問題があれば、このリポジトリに site-health ラベルの Issue を立てて知らせる
+  # (所有者は既定で自分のリポジトリを Watch しているので、メールで届く)。
+  # 復旧すると自動で閉じる。止めたいときはこの job を消す。
+  notify:
+    needs: [build, deploy]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    # Only issues:write — and this job installs nothing but the CLI, so the
+    # site's dependencies never run with this token.
+    permissions:
+      issues: write
+    steps:
+      # Missing when the build failed before doctor ran; notify handles that.
+      - name: Download health report
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: site-health
+          path: ${{ runner.temp }}/site-health
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Notify via the site-health Issue
+        continue-on-error: true
+        run: >-
+          npx --yes -p @cosense-site-kit/cli@0 cosense-site notify
+          --report "$RUNNER_TEMP/site-health"
+          --build-result "$BUILD_RESULT"
+          --deploy-result "$DEPLOY_RESULT"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}

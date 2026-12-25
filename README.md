@@ -138,6 +138,18 @@ npm run check     # 置き場 (src/pages/ や Markdown が無いか)・型・ビ
 
 ---
 
+## 異常の通知
+
+定時ビルドは、公開の前に `cosense-site doctor` でサイトを検査します。公開 0 件やナビの参照切れのような壊れた状態なら公開を止め、サイトは前回の内容のまま残ります。
+
+問題 (公開は止めない警告も含む) が見つかると、**自分のリポジトリに `site-health` ラベルの Issue** が立ち、GitHub からメールが届きます (追加の設定は要りません)。Issue には何が起きたかと直し方が書かれています。直したあとは、次の定時ビルド (または手動の Run workflow) で自動的に閉じます。
+
+- 通知を受け取るには、Issues が有効になっている必要があります (Settings → General → Features → Issues。既定で有効)
+- 通知が要らない場合は `.github/workflows/build.yml` の `notify` job を消します
+- **以前にこのテンプレートから作ったリポジトリ**には自動では入りません。[既存のリポジトリで有効にする手順](https://github.com/shinyaoguri/cosense-site-kit/blob/main/docs/guide/deploy.md#既存のリポジトリで有効にする) に沿って `build.yml` を直してください
+
+---
+
 ## 依存の自動更新
 
 cosense-site-kit と Astro の新しいバージョンは、Dependabot が毎日確認して PR を立てます。CI (取得 → `doctor` → `check`) が通った PR は自動でマージされ、次の定時ビルドでサイトに反映されます。失敗した PR は残るので、内容を確認してください。自動マージを止めたいときは `.github/workflows/ci.yml` の `automerge` job を消します。
@@ -154,7 +166,7 @@ cosense-site-kit と Astro の新しいバージョンは、Dependabot が毎日
 | `src/content.config.ts` | Cosense のページを取り込むコレクション (これ以外を足さない) |
 | `scripts/check.mjs` | `npm run check` の中身 |
 | `AGENTS.md` | AI エージェントと人間のための「どこに何を書くか」 |
-| `.github/workflows/build.yml` | 取得 → ビルド → GitHub Pages へのデプロイ (手動 + 1 日 2 回) |
+| `.github/workflows/build.yml` | 取得 → 検査 (`doctor`) → ビルド → GitHub Pages へのデプロイ → 異常の通知 (手動 + 1 日 2 回) |
 | `.github/workflows/ci.yml`・`.github/dependabot.yml` | PR ごとの検証と、依存更新の自動マージ |
 | Cosense の `.site` ページ | ナビ・ホーム・記事一覧などのサイトの構造 |
 
@@ -162,6 +174,7 @@ cosense-site-kit と Astro の新しいバージョンは、Dependabot が毎日
 
 ## うまくいかないとき
 
+- **ビルドが失敗する** — `site-health` ラベルの Issue か、実行ページの Summary に原因と直し方が出る
 - **ページが出ない** — 公開したいページに `#publish` が付いているか、変数 `COSENSE_PROJECT` がプロジェクト名と一致しているかを確認する。`npm run doctor` で診断できる
 - **ビルドが「COSENSE_PROJECT が未設定」で止まる** — 手順 2 の変数を登録する
 - **ビルドは成功するのに 404** — Pages の公開元が「GitHub Actions」になっているか (手順 3) を確認する
